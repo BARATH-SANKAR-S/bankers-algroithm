@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Banker's Algorithm Simulator</title>
+
+<style>
+    body {
+        background: #0f172a;
+        color: #e2e8f0;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    }
+
+    h1 {
+        color: #38bdf8;
+    }
+
+    input {
+        padding: 6px;
+        margin: 5px;
+        border-radius: 6px;
+        border: none;
+        width: 60px;
+        text-align: center;
+    }
+
+    button {
+        padding: 10px 20px;
+        margin: 10px;
+        border: none;
+        border-radius: 8px;
+        background: #38bdf8;
+        color: black;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background: #0ea5e9;
+    }
+
+    table {
+        margin: 10px auto;
+        border-collapse: collapse;
+    }
+
+    td, th {
+        border: 1px solid #334155;
+        padding: 8px;
+    }
+
+    .box {
+        background: #1e293b;
+        padding: 15px;
+        margin: 15px;
+        border-radius: 12px;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>💻 Banker's Algorithm Simulator</h1>
+
+<div class="box">
+    Processes: <input type="number" id="p" min="1">
+    Resources: <input type="number" id="r" min="1">
+    <button onclick="generate()">Generate Tables</button>
+</div>
+
+<div id="tables"></div>
+
+<button onclick="calculate()">Calculate</button>
+
+<div id="output" class="box"></div>
+
+<script>
+
+let p, r;
+
+function generate() {
+    p = parseInt(document.getElementById("p").value);
+    r = parseInt(document.getElementById("r").value);
+
+    if (p <= 0 || r <= 0) {
+        alert("Enter valid positive numbers");
+        return;
+    }
+
+    let html = "";
+
+    html += createTable("Allocation", "alloc");
+    html += createTable("Max", "max");
+
+    html += "<h3>Available</h3><table><tr>";
+    for (let j = 0; j < r; j++) {
+        html += `<td><input type="number" id="avail_${j}" min="0"></td>`;
+    }
+    html += "</tr></table>";
+
+    document.getElementById("tables").innerHTML = html;
+}
+
+function createTable(title, id) {
+    let html = `<h3>${title} Matrix</h3><table>`;
+    for (let i = 0; i < p; i++) {
+        html += "<tr>";
+        for (let j = 0; j < r; j++) {
+            html += `<td><input type="number" id="${id}_${i}_${j}" min="0"></td>`;
+        }
+        html += "</tr>";
+    }
+    html += "</table>";
+    return html;
+}
+
+function calculate() {
+
+    let alloc = [], max = [], need = [], avail = [];
+
+    for (let i = 0; i < p; i++) {
+        alloc[i] = [];
+        max[i] = [];
+        need[i] = [];
+        for (let j = 0; j < r; j++) {
+            let a = parseInt(document.getElementById(`alloc_${i}_${j}`).value);
+            let m = parseInt(document.getElementById(`max_${i}_${j}`).value);
+
+            if (isNaN(a) || isNaN(m) || a < 0 || m < 0) {
+                alert("Invalid input");
+                return;
+            }
+
+            alloc[i][j] = a;
+            max[i][j] = m;
+            need[i][j] = m - a;
+        }
+    }
+
+    for (let j = 0; j < r; j++) {
+        let val = parseInt(document.getElementById(`avail_${j}`).value);
+        if (isNaN(val) || val < 0) {
+            alert("Invalid available values");
+            return;
+        }
+        avail[j] = val;
+    }
+
+    // Banker's Algorithm
+    let finish = Array(p).fill(false);
+    let safeSeq = [];
+    let work = [...avail];
+
+    while (safeSeq.length < p) {
+        let found = false;
+
+        for (let i = 0; i < p; i++) {
+            if (!finish[i]) {
+                let possible = true;
+
+                for (let j = 0; j < r; j++) {
+                    if (need[i][j] > work[j]) {
+                        possible = false;
+                        break;
+                    }
+                }
+
+                if (possible) {
+                    for (let j = 0; j < r; j++) {
+                        work[j] += alloc[i][j];
+                    }
+                    safeSeq.push("P" + i);
+                    finish[i] = true;
+                    found = true;
+                }
+            }
+        }
+
+        if (!found) break;
+    }
+
+    let output = "<h3>Need Matrix</h3><table>";
+    for (let i = 0; i < p; i++) {
+        output += "<tr>";
+        for (let j = 0; j < r; j++) {
+            output += `<td>${need[i][j]}</td>`;
+        }
+        output += "</tr>";
+    }
+    output += "</table>";
+
+    if (safeSeq.length === p) {
+        output += `<h3 style="color:lightgreen;">✅ SAFE STATE</h3>`;
+        output += `<p>Safe Sequence: ${safeSeq.join(" → ")}</p>`;
+    } else {
+        output += `<h3 style="color:red;">❌ UNSAFE STATE</h3>`;
+    }
+
+    document.getElementById("output").innerHTML = output;
+}
+
+</script>
+
+</body>
+</html>
